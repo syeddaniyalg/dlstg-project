@@ -1,0 +1,5 @@
+data/*
+!data/README.md
+!data/datasets/
+__pycache__/
+*.egg-info/
