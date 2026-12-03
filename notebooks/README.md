@@ -47,6 +47,8 @@ DER in percent, lower is better.
 | NOTSOFAR-1 | 129 | 49.96 | 40.44 | **32.99** |
 | VoxConverse | 232 | 30.09 | 21.71 | **11.18** |
 
+![Baseline DER by dataset](../results/baselines/figures/baseline_der_by_dataset.png)
+
 ### 4.2 Error components
 
 False alarm / missed speech / speaker confusion, in percent.
@@ -58,6 +60,8 @@ False alarm / missed speech / speaker confusion, in percent.
 | NOTSOFAR-1 | 2.77 / 23.09 / 24.10 | 0.87 / 30.63 / 8.94 | 1.68 / 18.19 / 13.12 |
 | VoxConverse | 3.79 / 3.88 / 22.42 | 2.90 / 5.19 / 13.62 | 4.08 / 3.38 / 3.72 |
 
+![Baseline DER components](../results/baselines/figures/baseline_error_components.png)
+
 ### 4.3 Overlap, speaker count and speed
 
 | Dataset | Overlap DER (diart / turn / pyannote) | Speaker-count error (diart / turn / pyannote) |
@@ -67,6 +71,10 @@ False alarm / missed speech / speaker confusion, in percent.
 | NOTSOFAR-1 | 55.76 / 62.19 / 46.25 | 1.74 / 1.02 / 0.56 |
 | VoxConverse | 43.48 / 56.30 / 30.99 | 3.85 / 3.35 / 1.35 |
 
+![Baseline overlap DER](../results/baselines/figures/baseline_overlap_der.png)
+
+![Baseline speaker-count error](../results/baselines/figures/baseline_speaker_count_error.png)
+
 | System | Real-time factor |
 |---|---|
 | diart | about 0.011 |
@@ -74,6 +82,8 @@ False alarm / missed speech / speaker confusion, in percent.
 | pyannote 3.1 | about 0.05 |
 
 All three systems run far faster than real time on the RTX 4050.
+
+![Baseline real-time factor](../results/baselines/figures/baseline_realtime_factor.png)
 
 ## 5. Validation of the evaluation setup
 
@@ -139,3 +149,79 @@ Models are cached in two places: the Hugging Face cache of the project (`models/
 - **The ICSI test set is small.** With 3 meetings, its results carry a wide uncertainty.
 - **NOTSOFAR-1 uses one device per meeting.** Results on all 819 device recordings may differ.
 - **No confidence intervals are reported yet.** A bootstrap over meetings is planned for the final comparison.
+
+## 9. Variant 1 notebook
+
+`variant1_design_with_diart.ipynb` builds variant 1 of our model: a turn-taking graph model that gives every known speaker a speaking probability, added to diart's matching cost as $-\beta \operatorname{logit}(p)$. It uses the same roles, front end, thresholds and scoring as the diart baseline, so the diart baseline is the $\beta = 0$ case.
+
+| Step | Data | Output |
+|---|---|---|
+| Train the graph model (`full`, `uniform`, `none`), 10 epochs | Reference turn sequences of the `train` role (AMI, ICSI) | `results/variant1/prior_<mode>.pt`, `history_<mode>.csv` |
+| Check the prior (average precision) | `dev` role | `results/variant1/prior_check.csv` |
+| Check that $\beta = 0$ reproduces diart | one `dev` recording per dataset | printed DER |
+| Tune $\beta$ in {0, 0.05, 0.1, 0.2, 0.3, 0.5} for `full` and `none` | full `dev` role | `results/variant1/beta_tuning.csv` |
+| Final comparison with the diart baseline | full `test` role | `results/variant1/variant1_test_results.csv`, `variant1_results.png` |
+
+Runs go through the same runner as the baselines and are written under `results/variant1/<system>/<role>/<dataset>/`, with the same fingerprint check. The full run took about 4.5 h on the RTX 4050 (3 to 4 December 2026): about 1 h for training the three modes, 2 h for tuning $\beta$ (12 runs over 12 h of dev audio) and 1.5 h for the two test runs (69 h of test audio). With the prior switched on, diart runs at an RTF of about 0.013 to 0.018 instead of 0.011.
+
+### 9.1 Prediction quality of the prior
+
+Average precision (AP) of the speaking probability on the `dev` role, over all speaker-steps and over steps where the set of active speakers changes. The "keep talking" rule predicts that each speaker keeps the activity of the previous step.
+
+| Predictor | AP, all steps | AP, at turn changes |
+|---|---|---|
+| Keep talking (rule) | 0.881 | 0.477 |
+| Graph model, `full` | **0.944** | 0.633 |
+| Graph model, `uniform` | 0.944 | 0.638 |
+| No graph, `none` | 0.937 | **0.651** |
+
+All three models predict the next speaker clearly better than the rule, most of all at turn changes. The three models are close to each other: the edge features of the graph do not improve the prediction over the history of each speaker alone. Training converged after about 3 to 5 of the 10 epochs.
+
+![Prior quality on dev](../results/variant1/figures/variant1_prior_check.png)
+
+![Training curves of the three modes](../results/variant1/figures/variant1_training_curves.png)
+
+### 9.2 Tuning of $\beta$ on the dev role
+
+DER and its components in percent, pooled over the 20 dev recordings (AMI 18, ICSI 2).
+
+| $\beta$ | `full`: DER | `full`: confusion | `none`: DER | `none`: confusion |
+|---|---|---|---|---|
+| 0 (diart) | **35.25** | **19.17** | **35.25** | **19.17** |
+| 0.05 | 35.94 | 20.06 | 36.32 | 20.52 |
+| 0.1 | 41.66 | 25.83 | 42.17 | 26.40 |
+| 0.2 | 45.35 | 29.49 | 47.62 | 31.92 |
+| 0.3 | 48.96 | 33.17 | 50.37 | 34.69 |
+| 0.5 | 51.02 | 35.24 | 47.95 | 32.23 |
+
+Every value of $\beta$ above 0 increases the DER, and almost the whole increase is speaker confusion. False alarm (7.0 to 7.6) and missed speech (9.1 to 8.1) change little. The speaker-count error grows with $\beta$, from 0.75 to 3.9. The tuning therefore selects $\beta = 0$ for both models.
+
+![Dev DER against beta](../results/variant1/figures/variant1_beta_tuning_der.png)
+
+![DER components against beta](../results/variant1/figures/variant1_beta_tuning_components.png)
+
+![Overlap DER and speaker-count error against beta](../results/variant1/figures/variant1_beta_tuning_overlap_speakers.png)
+
+### 9.3 Test results
+
+With $\beta = 0$, variant 1 is identical to diart. The test runs reproduce the diart baseline exactly on all four test sets (for example 31.53% DER on AMI and 30.09% on VoxConverse), with the same settings fingerprint. This confirms that the integration does not change diart when the prior is switched off, but it also means that variant 1, in its current form, brings no improvement.
+
+![Variant 1 against diart on the test sets](../results/variant1/figures/variant1_test_der.png)
+
+### 9.4 Interpretation
+
+1. **Turn-taking is learnable.** The prior predicts who speaks next much better than the simple rule, so the conversation history carries information.
+2. **The graph adds little over per-speaker history.** With the current edge features, the graph models and the no-graph model predict equally well.
+3. **The prior, used as a cost term, harms speaker assignment.** The harm grows with $\beta$ and appears as speaker confusion.
+
+Two causes are likely. They have not been tested yet.
+
+- **Mismatch of time scales.** The prior predicts activity in the newest 0.5 s step, but diart matches every local speaker that is active anywhere in the 5 s buffer. A local speaker who spoke earlier in the buffer and has stopped is pushed towards the speaker who is active now, which merges speakers. With a latency of 5 s, every output frame averages about ten buffers, so assignments that change between buffers add further confusion.
+- **Feedback of the system's own errors.** The model is trained on reference speaker activity but receives diart's own decisions at test time. A wrong decision changes the graph, and the prior then favours the wrong speaker. This is sub-question (c) of the proposal.
+
+### 9.5 Next steps
+
+1. Apply the prior to each local speaker in proportion to its activity in the newest 0.5 s, so that speakers who have stopped are matched by voice only.
+2. Run the prior with the reference speaker history (an oracle) to measure whether a correct history helps at all.
+3. Revise the edge features if the graph still does not improve on the no-graph model.
+4. Build variant 2, in which the graph decides speaker identity directly instead of adjusting diart's costs.

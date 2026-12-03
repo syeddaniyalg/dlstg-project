@@ -9,13 +9,13 @@ class DiartSystem(BaselineSystem):
     def required_models(self) -> list[str]:
         return [self.options["segmentation"], self.options["embedding"]]
 
-    def load(self, device: str, token: str | None) -> None:
+    def build_config(self, device: str, token: str | None):
         import torch
-        from diart import SpeakerDiarization, SpeakerDiarizationConfig
+        from diart import SpeakerDiarizationConfig
         from diart.models import EmbeddingModel, SegmentationModel
 
         auth = token or True
-        config = SpeakerDiarizationConfig(
+        return SpeakerDiarizationConfig(
             segmentation=SegmentationModel.from_pyannote(self.options["segmentation"], use_hf_token=auth),
             embedding=EmbeddingModel.from_pyannote(self.options["embedding"], use_hf_token=auth),
             duration=self.options["duration"],
@@ -26,7 +26,17 @@ class DiartSystem(BaselineSystem):
             delta_new=self.options["delta_new"],
             device=torch.device(device),
         )
-        self.pipeline = SpeakerDiarization(config)
+
+    def make_pipeline(self, config):
+        from diart import SpeakerDiarization
+
+        return SpeakerDiarization(config)
+
+    def attach(self, config) -> None:
+        self.pipeline = self.make_pipeline(config)
+
+    def load(self, device: str, token: str | None) -> None:
+        self.attach(self.build_config(device, token))
 
     def diarize(self, audio: Path) -> Annotation:
         from diart.inference import StreamingInference
