@@ -7,3 +7,5 @@ external/
 __pycache__/
 *.egg-info/
 .ipynb_checkpoints/
+https:/
+.env

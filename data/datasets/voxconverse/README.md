@@ -19,3 +19,4 @@ Testing only. These recordings are not meetings, so turn-taking differs from AMI
 - References are copied from those RTTM files.
 - The audio was unpacked from the Hugging Face copy `diarizers-community/voxconverse` (CC BY 4.0), which stores the original WAV files. A file downloaded from the Oxford site works the same way.
 - The scoring region covers the whole recording.
+ckeck
