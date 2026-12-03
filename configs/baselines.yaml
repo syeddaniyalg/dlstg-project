@@ -1,0 +1,36 @@
+systems:
+  diart:
+    kind: diart
+    use_frontend: true
+    tau_active: 0.507
+    rho_update: 0.006
+    delta_new: 1.057
+    batch_size: 32
+
+  pyannote:
+    kind: pyannote
+    pipeline: pyannote/speaker-diarization-3.1
+    dependencies:
+      - pyannote/segmentation-3.0
+      - pyannote/wespeaker-voxceleb-resnet34-LM
+
+  turn_spectral:
+    kind: turn_spectral
+    segmentation: pyannote/segmentation-3.0
+    embedding: pyannote/embedding
+    window: 1.5
+    step: 0.5
+    change_threshold: 0.5
+    max_turn: 6.0
+    min_speakers: 1
+    max_speakers: 10
+
+  lseend:
+    kind: lseend
+    python: C:/Users/Syed Daniyal/.conda/envs/lseend_env/python.exe
+    repo_archive: https://github.com/Audio-WestlakeU/FS-EEND/archive/refs/heads/main.zip
+    repo_dir: external/FS-EEND-main
+    code_subdir: LS-EEND
+    config: conf/spk_onl_conformer_retention_enc_dec_nonautoreg_ami_infer.yaml
+    checkpoint: models/lseend/ami.ckpt
+    checkpoint_drive_id: 1Zbc-8fXr_9kydjYS5SAeIaYDr6O1Ik74

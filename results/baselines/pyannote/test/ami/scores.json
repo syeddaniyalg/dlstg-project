@@ -1,0 +1,17 @@
+{
+ "files": 16,
+ "der": 18.80543495516859,
+ "false_alarm": 3.5795002943941263,
+ "missed": 9.523713088565197,
+ "confusion": 5.702221572209268,
+ "overlap_der": 38.82079389206219,
+ "speaker_count_error": 1.9375,
+ "system": "pyannote",
+ "role": "test",
+ "dataset": "ami",
+ "hours": 9.062184722222222,
+ "rtf": 0.05482314225797574,
+ "experiment": "017ef576b5c9",
+ "split": "14783af14c39",
+ "seed": 42
+}

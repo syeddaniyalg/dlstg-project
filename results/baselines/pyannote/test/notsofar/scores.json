@@ -1,0 +1,17 @@
+{
+ "files": 129,
+ "der": 32.98659459931766,
+ "false_alarm": 1.6820747454029872,
+ "missed": 18.18552879420542,
+ "confusion": 13.118991059709249,
+ "overlap_der": 46.248208017514685,
+ "speaker_count_error": 0.5581395348837209,
+ "system": "pyannote",
+ "role": "test",
+ "dataset": "notsofar",
+ "hours": 13.336603333333334,
+ "rtf": 0.04701781590148364,
+ "experiment": "017ef576b5c9",
+ "split": "2b16653ee735",
+ "seed": 42
+}

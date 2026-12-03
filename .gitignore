@@ -1,6 +1,9 @@
-data/*
-!data/README.md
-!data/datasets/
+data/raw/
+data/splits/*/*/audio/
+*.wav
+*.zip
+models/
+external/
 __pycache__/
 *.egg-info/
-\*.wav
+.ipynb_checkpoints/

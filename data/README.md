@@ -13,9 +13,12 @@ data/
     lists/<split>.txt               recording identifiers (URIs)
     rttm/<split>/<uri>.rttm         reference speaker segments
     uem/<split>/<uri>.uem           region to score
+  splits/<role>/<name>/             audio and labels grouped by role, ready to share
 ```
 
-Audio is not copied. Each manifest line points to the audio file in `raw/`. Paths in the manifests are relative to `data/`.
+The data is built in three steps: download into `raw/`, prepare into `prepared/`, then organize into `splits/`. Organizing **moves** the audio out of `raw/` into `splits/` and copies the labels. After that, the prepared manifests point to the audio in `splits/`. Paths in the prepared manifests are relative to `data/`. The layout of `splits/` is described in [splits/README.md](splits/README.md).
+
+VoxConverse dev is not used, so its audio stays in `raw/`. The download script checks `raw/` only. After organizing, it would download the moved audio again, so it should not be rerun for those datasets.
 
 ## Manifest fields
 
@@ -23,7 +26,7 @@ Audio is not copied. Each manifest line points to the audio file in `raw/`. Path
 |---|---|
 | `uri` | Recording identifier, also used inside the RTTM and UEM files |
 | `dataset`, `split` | Dataset name and split |
-| `audio`, `rttm`, `uem` | Paths relative to `data/` |
+| `audio`, `rttm`, `uem` | Paths relative to `data/` (in `splits/`, relative to the dataset folder) |
 | `duration`, `sample_rate` | Read from the WAV header |
 | `num_speakers`, `num_segments` | Counted from the reference |
 
@@ -60,9 +63,19 @@ python scripts/prepare_data.py
 python scripts/prepare_data.py ami icsi
 ```
 
-Preparation only reads `raw/` and rewrites `prepared/`, so it can be run again at any time. It prints the number of recordings, hours and speakers per split.
+Preparation reads the labels in `raw/` and the audio in `raw/` or `splits/`, and rewrites `prepared/`, so it can be run again at any time. It prints the number of recordings, hours and speakers per split.
 
 Reference segments are sorted, clipped to the length of the audio, and dropped if they become empty. Clipping affects two recordings: AMI `TS3007c` (4 segments run up to 10 s past the audio) and ICSI `Bro025` (one segment ends at 4245 s in a 2123 s recording).
+
+## Organizing into splits
+
+Group the audio and labels by role (train, dev, test), after preparation. The roles come from `configs/experiment.yaml`, and the step ends by checking that no recording appears in two roles:
+
+```
+python scripts/organize_splits.py
+```
+
+The step can be run again safely: audio that is already in `splits/` is left in place, and the labels are copied again.
 
 ## Datasets
 

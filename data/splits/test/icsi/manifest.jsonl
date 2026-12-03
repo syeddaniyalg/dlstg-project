@@ -1,0 +1,3 @@
+{"uri": "Bmr013", "dataset": "icsi", "split": "test", "audio": "audio/Bmr013.wav", "rttm": "rttm/Bmr013.rttm", "uem": "uem/Bmr013.uem", "duration": 2907.44, "sample_rate": 16000, "num_speakers": 7, "num_segments": 1754}
+{"uri": "Bmr018", "dataset": "icsi", "split": "test", "audio": "audio/Bmr018.wav", "rttm": "rttm/Bmr018.rttm", "uem": "uem/Bmr018.uem", "duration": 3421.896, "sample_rate": 16000, "num_speakers": 7, "num_segments": 1769}
+{"uri": "Bro021", "dataset": "icsi", "split": "test", "audio": "audio/Bro021.wav", "rttm": "rttm/Bro021.rttm", "uem": "uem/Bro021.uem", "duration": 3628.635, "sample_rate": 16000, "num_speakers": 7, "num_segments": 1481}

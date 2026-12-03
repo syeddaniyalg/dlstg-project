@@ -9,8 +9,22 @@ description = "Online speaker diarisation with a dynamic turn-taking graph neura
 requires-python = ">=3.10"
 dependencies = [
     "pyarrow",
+    "pyyaml",
     "requests",
     "tqdm",
+]
+
+[project.optional-dependencies]
+eval = [
+    "numpy<2",
+    "pyannote.audio==3.4.0",
+    "diart==0.9.2",
+    "spectralcluster",
+    "huggingface_hub",
+    "gdown",
+    "pandas",
+    "matplotlib",
+    "ipykernel",
 ]
 
 [tool.setuptools.packages.find]

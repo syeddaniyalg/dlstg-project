@@ -1,0 +1,17 @@
+{
+ "files": 3,
+ "der": 30.95266151130735,
+ "false_alarm": 10.037429235004655,
+ "missed": 15.859201707819436,
+ "confusion": 5.056030568483261,
+ "overlap_der": 49.29772153748157,
+ "speaker_count_error": 2.0,
+ "system": "pyannote",
+ "role": "test",
+ "dataset": "icsi",
+ "hours": 2.766103055555556,
+ "rtf": 0.05821943557578108,
+ "experiment": "017ef576b5c9",
+ "split": "a39711e432a2",
+ "seed": 42
+}
