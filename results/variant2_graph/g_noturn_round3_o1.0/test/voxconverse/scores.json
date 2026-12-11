@@ -1,0 +1,17 @@
+{
+ "files": 232,
+ "der": 15.38962112791182,
+ "false_alarm": 3.7529146918148157,
+ "missed": 4.017040248908962,
+ "confusion": 7.619666187188043,
+ "overlap_der": 43.285563922320804,
+ "speaker_count_error": 1.9870689655172413,
+ "system": "g_noturn_round3_o1.0",
+ "role": "test",
+ "dataset": "voxconverse",
+ "hours": 43.53614222222221,
+ "rtf": 0.008500203563307211,
+ "experiment": "017ef576b5c9",
+ "split": "9311e4a0c650",
+ "seed": 42
+}

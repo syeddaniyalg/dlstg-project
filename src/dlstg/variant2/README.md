@@ -216,4 +216,4 @@ results/variant2b/
 
 ## 14. Step 3: graph matching network
 
-Step 3 replaces the per-pair scorer with a graph network over all voices and speakers of a chunk, trained with and without turn-taking edges between speakers, and compares both with the scorer of this page. It is implemented and was run on 20 training meetings. The full run waits on a fix for unstable training. See [graph/README.md](graph/README.md).
+Step 3 replaces the per-pair scorer with a graph network over all voices and speakers of a chunk, trained with and without turn-taking edges between speakers, and compares both with the scorer of this page. On the test sets, the version without turn-taking edges lowers DER to 22.80, against 27.44 for the scorer of this page, and the turn-taking edges make the result worse. See [graph/README.md](graph/README.md).

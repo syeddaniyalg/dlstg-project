@@ -1,0 +1,17 @@
+{
+ "files": 18,
+ "der": 20.46311455215192,
+ "false_alarm": 5.246578205242536,
+ "missed": 8.368922449353377,
+ "confusion": 6.847613897556008,
+ "overlap_der": 34.70065957932529,
+ "speaker_count_error": 0.3333333333333333,
+ "system": "g_turn_round3_o-1.0",
+ "role": "dev",
+ "dataset": "ami",
+ "hours": 9.667173333333334,
+ "rtf": 0.008678558080748348,
+ "experiment": "017ef576b5c9",
+ "split": "303ff3c18217",
+ "seed": 42
+}

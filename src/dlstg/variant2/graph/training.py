@@ -77,12 +77,17 @@ def to_device(meeting: GraphMeeting, rows: np.ndarray, device: torch.device) -> 
     return inputs, voice_mask, speaker_mask, torch.from_numpy(meeting.targets(rows)).to(device)
 
 
-def batches(meetings: list[GraphMeeting], batch_size: int, rng: np.random.Generator, device: torch.device):
-    for meeting_index in rng.permutation(len(meetings)):
-        meeting = meetings[meeting_index]
+def batch_rows(meetings: list[GraphMeeting], batch_size: int, rng: np.random.Generator) -> list[tuple]:
+    chunks = []
+    for meeting in meetings:
         order = rng.permutation(meeting.size)
-        for start in range(0, meeting.size, batch_size):
-            yield to_device(meeting, order[start:start + batch_size], device)
+        chunks += [(meeting, order[start:start + batch_size]) for start in range(0, meeting.size, batch_size)]
+    return [chunks[index] for index in rng.permutation(len(chunks))]
+
+
+def batches(meetings: list[GraphMeeting], batch_size: int, rng: np.random.Generator, device: torch.device):
+    for meeting, rows in batch_rows(meetings, batch_size, rng):
+        yield to_device(meeting, rows, device)
 
 
 def batch_scores(model: GraphScorer, batch: tuple) -> tuple[torch.Tensor, int, int]:
