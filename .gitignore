@@ -3,6 +3,7 @@ data/splits/*/*/audio/
 *.wav
 *.zip
 models/
+cache/
 external/
 __pycache__/
 *.egg-info/

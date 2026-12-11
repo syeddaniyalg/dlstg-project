@@ -5,6 +5,44 @@ from pyannote.core import Annotation
 from dlstg.baselines.base import BaselineSystem
 
 
+class StreamFailure(RuntimeError):
+    pass
+
+
+def stream_trap():
+    from rx.core import Observer
+
+    class StreamTrap(Observer):
+        def __init__(self):
+            super().__init__()
+            self.outputs = 0
+            self.error = None
+
+        def on_next(self, value) -> None:
+            self.outputs += 1
+
+        def on_error(self, error: Exception) -> None:
+            self.error = error
+
+        def on_completed(self) -> None:
+            return None
+
+    return StreamTrap()
+
+
+def run_guarded(inference, audio: Path) -> Annotation:
+    trap = stream_trap()
+    inference.attach_observers(trap)
+    annotation = inference()
+    if trap.error is not None:
+        raise StreamFailure(f"diart failed on {audio}") from trap.error
+    if trap.outputs != inference.num_chunks:
+        raise StreamFailure(f"diart processed {trap.outputs} of {inference.num_chunks} chunks of {audio}")
+    if annotation is None:
+        raise StreamFailure(f"diart returned no output for {audio}")
+    return annotation
+
+
 class DiartSystem(BaselineSystem):
     def required_models(self) -> list[str]:
         return [self.options["segmentation"], self.options["embedding"]]
@@ -55,4 +93,5 @@ class DiartSystem(BaselineSystem):
             do_plot=False,
             show_progress=False,
         )
-        return inference()
+        self.num_chunks = inference.num_chunks
+        return run_guarded(inference, audio)

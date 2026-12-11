@@ -52,7 +52,7 @@ def diarize_items(system, items: list[EvalItem], out_dir: Path, label: str) -> d
         if rttm_path.exists() and item.uri in timings:
             continue
         start = time.perf_counter()
-        annotation = system.diarize(item.audio)
+        annotation = system.diarize_item(item)
         seconds = time.perf_counter() - start
         write_rttm(annotation, item.uri, rttm_path)
         append_timing(timing_path, item.uri, seconds, item.duration)
@@ -61,13 +61,20 @@ def diarize_items(system, items: list[EvalItem], out_dir: Path, label: str) -> d
     return timings
 
 
+def assert_complete(items: list[EvalItem], out_dir: Path) -> None:
+    timings = read_timings(out_dir / "timings.jsonl")
+    missing = [item.uri for item in items
+               if item.uri not in timings or not (out_dir / "rttm" / f"{item.uri}.rttm").exists()]
+    if missing:
+        raise RuntimeError(f"{out_dir} has no complete output for {len(missing)} recordings: {', '.join(missing)}")
+
+
 def score_items(items: list[EvalItem], out_dir: Path, label: str, scoring: dict) -> dict:
+    assert_complete(items, out_dir)
     scorer = Scorer(scoring["collar"], scoring["skip_overlap"], scoring["use_uem"])
     progress = tqdm(items, desc=f"score {label}", unit="file")
     for item in progress:
         hypothesis_path = out_dir / "rttm" / f"{item.uri}.rttm"
-        if not hypothesis_path.exists():
-            continue
         reference = load_rttm(item.rttm, item.uri)
         hypothesis = load_rttm(hypothesis_path, item.uri)
         value = scorer.add(reference, hypothesis, load_uem(item.uem, item.uri))

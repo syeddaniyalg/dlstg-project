@@ -25,6 +25,18 @@ class Experiment:
         return PROJECT_ROOT / self.settings["runtime"]["results_dir"]
 
     @property
+    def cache_root(self) -> Path:
+        return PROJECT_ROOT / self.settings["runtime"]["cache_dir"]
+
+    @property
+    def compact_roles(self) -> list[str]:
+        return list(self.settings["runtime"].get("compact_cache_roles", []))
+
+    @property
+    def max_gpu_workers(self) -> int:
+        return int(self.settings["runtime"]["max_gpu_workers"])
+
+    @property
     def device(self) -> str:
         return self.settings["runtime"]["device"]
 

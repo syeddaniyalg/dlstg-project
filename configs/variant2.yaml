@@ -1,0 +1,11 @@
+rounds: 3
+record_every: 3
+hidden: 32
+epochs: 8
+validation_share: 0.1
+learning_rate: 0.001
+batch_size: 256
+samples_root: cache/variant2b/samples
+collection_offset: 0.0
+offset_grid: [-1.0, 0.0, 1.0, 2.0]
+max_extra_speaker_error: 0.5

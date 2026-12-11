@@ -1,0 +1,7 @@
+{
+ "version": "v1b3",
+ "continuity": 0.05,
+ "margin": 0.05,
+ "speaker_error_limit": 2.9,
+ "delta": 0.975
+}

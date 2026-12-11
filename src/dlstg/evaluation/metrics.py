@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from pyannote.core import Annotation, Segment, Timeline
@@ -16,13 +17,16 @@ def load_rttm(path: Path, uri: str) -> Annotation:
 
 
 def write_rttm(annotation: Annotation, uri: str, path: Path) -> None:
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     annotation = annotation.rename_labels(generator="string")
     lines = [
         f"SPEAKER {uri} 1 {segment.start:.3f} {segment.duration:.3f} <NA> <NA> {label} <NA> <NA>\n"
         for segment, _, label in annotation.itertracks(yield_label=True)
     ]
-    path.write_text("".join(lines))
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text("".join(lines))
+    os.replace(temporary, path)
 
 
 def load_uem(path: Path, uri: str) -> Timeline:
@@ -39,6 +43,10 @@ def full_region(reference: Annotation, hypothesis: Annotation) -> Timeline:
     return Timeline([extent], uri=reference.uri)
 
 
+def scoring_region(reference: Annotation, hypothesis: Annotation, uem: Timeline, use_uem: bool) -> Timeline:
+    return uem if use_uem else full_region(reference, hypothesis)
+
+
 class Scorer:
     def __init__(self, collar: float, skip_overlap: bool, use_uem: bool):
         self.der = DiarizationErrorRate(collar=collar, skip_overlap=skip_overlap)
@@ -47,7 +55,7 @@ class Scorer:
         self.count_errors = []
 
     def add(self, reference: Annotation, hypothesis: Annotation, uem: Timeline) -> float:
-        region = uem if self.use_uem else full_region(reference, hypothesis)
+        region = scoring_region(reference, hypothesis, uem, self.use_uem)
         value = self.der(reference, hypothesis, uem=region)
         overlap = overlap_region(reference, region)
         if overlap:

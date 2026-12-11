@@ -19,3 +19,6 @@ class BaselineSystem:
 
     def diarize(self, audio: Path) -> Annotation:
         raise NotImplementedError
+
+    def diarize_item(self, item) -> Annotation:
+        return self.diarize(item.audio)

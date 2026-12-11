@@ -1,0 +1,17 @@
+{
+ "files": 2,
+ "der": 33.105345933844646,
+ "false_alarm": 14.289575428340182,
+ "missed": 10.794568778099862,
+ "confusion": 8.021201727404607,
+ "overlap_der": 55.86094370652857,
+ "speaker_count_error": 2.0,
+ "system": "v1b3_c0.0_t2.0_full_g0.1_d0.975",
+ "role": "dev",
+ "dataset": "icsi",
+ "hours": 2.2755538888888887,
+ "rtf": 0.004461034761500122,
+ "experiment": "017ef576b5c9",
+ "split": "6a2920e67f5e",
+ "seed": 42
+}

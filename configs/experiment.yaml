@@ -32,3 +32,6 @@ scoring:
 runtime:
   device: cuda
   results_dir: results
+  cache_dir: cache
+  max_gpu_workers: 2
+  compact_cache_roles: [train]

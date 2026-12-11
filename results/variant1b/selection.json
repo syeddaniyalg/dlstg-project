@@ -1,0 +1,10 @@
+{
+ "version": "v1b3",
+ "continuity": 0.2,
+ "margin": 0.05,
+ "speaker_error_limit": 1.25,
+ "graph": {
+  "none": 0.0,
+  "full": 0.0
+ }
+}

@@ -1,0 +1,15 @@
+versions:
+  turn: true
+  noturn: false
+rounds: 3
+record_every: 3
+hidden: 32
+layers: 2
+epochs: 8
+validation_share: 0.1
+learning_rate: 0.001
+batch_size: 128
+samples_root: cache/variant2_graph/samples
+collection_offset: 0.0
+offset_grid: [-1.0, 0.0, 1.0, 2.0]
+max_extra_speaker_error: 0.5
