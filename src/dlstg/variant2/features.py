@@ -24,6 +24,11 @@ class SpeakerState:
             self.updates[speaker] += 1
         self.t += 1
 
+    def forget(self, speaker: int) -> None:
+        self.speech[speaker] = 0.0
+        self.last_active[speaker] = -1
+        self.updates[speaker] = 0.0
+
     def features(self) -> np.ndarray:
         seconds = np.where(self.last_active >= 0, (self.t - 1 - self.last_active) * self.step, TIME_CAP)
         share = self.speech / max(self.speech.sum(), 1e-6)

@@ -66,6 +66,10 @@ class GraphClustering(LearnedClustering):
         super().__init__(*args, **kwargs)
         self.graph = GraphState(self.max_speakers, self.step)
 
+    def forget(self, center: int) -> None:
+        super().forget(center)
+        self.graph.forget(center)
+
     def __call__(self, segmentation: SlidingWindowFeature, embeddings) -> SlidingWindowFeature:
         assigned = super().__call__(segmentation, embeddings)
         newest = newest_frames(assigned.data.shape[0], self.step, self.duration)

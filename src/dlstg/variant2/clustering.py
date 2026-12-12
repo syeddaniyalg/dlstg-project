@@ -86,6 +86,9 @@ class LearnedClustering(OnlineSpeakerClustering):
     def truth(self, feature: SlidingWindowFeature) -> np.ndarray:
         return self.reference.at(frame_times(feature) + self.timestamp_shift).astype(float)
 
+    def forget(self, center: int) -> None:
+        self.state.forget(center)
+
     def update(self, assignments, embeddings: np.ndarray) -> None:
         assignments = list(assignments)
         self.updated += [int(speaker) for _, speaker in assignments]

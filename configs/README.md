@@ -39,6 +39,10 @@ The number of training rounds, how often samples are recorded, the size and trai
 
 The two versions to train (with and without turn-taking edges), the number of rounds, how often samples are recorded, the size of the network (hidden units and message-passing layers), its training settings, where the samples are stored, and the new-speaker offsets used during collection and tried on dev. The network is described in [../src/dlstg/variant2/graph/README.md](../src/dlstg/variant2/graph/README.md).
 
+## `cleaner.yaml`: online speaker cleaner
+
+The systems to clean (`systems`), the seconds of speech a new speaker needs before it is shown (`confirm_grid`), what happens to the speech of a speaker that is not yet confirmed (`modes`: `drop` or `merge` into the closest confirmed speaker), the seconds of silence after which an unconfirmed speaker is removed (`expire_grid`), and how many DER points a setting may cost on dev to be selected (`max_der_increase`). The cleaner is described in [../src/dlstg/cleaner/README.md](../src/dlstg/cleaner/README.md).
+
 ## Use for our model
 
 Training reads the `train` role, model selection and threshold tuning read the `dev` role, and the final results read the `test` role, all through `load_experiment()` and `load_split()`. The model uses the same `frontend` section, and its results are written under `results/<model name>/` with the same fingerprint and scoring.
