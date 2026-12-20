@@ -1,5 +1,0 @@
-{
- "model": "v2_round2_o-1.0",
- "scorer": "scorer_round2.pt",
- "offset": -1.0
-}

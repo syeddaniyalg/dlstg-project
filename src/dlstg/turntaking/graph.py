@@ -44,15 +44,6 @@ class GraphState:
         self.prev, self.last_act = on, a
         self.t += 1
 
-    def forget(self, slot: int) -> None:
-        """Clear a slot whose speaker was removed, so that a later speaker in the slot starts without history."""
-        for values, empty in ((self.exists, False), (self.speech, 0.0), (self.turns, 0.0), (self.last_active, -1),
-                              (self.last_stop, -10**9), (self.prev, False), (self.last_act, 0.0), (self.stops, 0.0)):
-            values[slot] = empty
-        for values, empty in ((self.trans, 0.0), (self.last_trans, -1), (self.overlap, 0.0)):
-            values[slot, :] = empty
-            values[:, slot] = empty
-
     def features(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         secs_since = np.where(self.last_active >= 0, (self.t - 1 - self.last_active) * self.step, TIME_CAP)
         secs_since = np.minimum(secs_since, TIME_CAP)

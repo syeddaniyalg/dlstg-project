@@ -70,10 +70,6 @@ class GraphClustering(LearnedClustering):
         newest = newest_frames(assigned.data.shape[0], self.step, self.duration)
         return assigned.data[-newest:].mean(axis=0)
 
-    def forget(self, center: int) -> None:
-        super().forget(center)
-        self.graph.forget(center)
-
     def __call__(self, segmentation: SlidingWindowFeature, embeddings) -> SlidingWindowFeature:
         assigned = super().__call__(segmentation, embeddings)
         self.graph.update(self.graph_activity(assigned))
