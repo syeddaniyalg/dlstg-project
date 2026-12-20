@@ -1,0 +1,5 @@
+systems: [diart, tuned_diart, step2, graph_turn, graph_noturn]
+confirm_grid: [1.0, 2.0, 4.0, 8.0]
+modes: [drop, merge]
+expire_grid: [60.0]
+max_der_increase: 0.5

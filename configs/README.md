@@ -47,6 +47,10 @@ The same settings as `variant2_graph.yaml`, with three additions: the training s
 
 The same settings as `variant2_graph.yaml` (seed 42), with `true_turn_taking: true`, its own results folder (`results/variant2_graph_true/`) and its own samples (`cache/variant2_graph_true/samples/`). The turn-taking graph is built from the reference instead of from the system's own decisions, so this is a diagnostic, not an online system. All three collections are made again, because the recorded graph features change. The setting is refused unless it has its own results and samples folders. The diagnostic is described in [../src/dlstg/variant2/graph/README.md](../src/dlstg/variant2/graph/README.md).
 
+## `cleaner.yaml`: online speaker cleaner
+
+The systems to clean (`systems`), the seconds of speech a new speaker needs before it is shown (`confirm_grid`), what happens to the speech of a speaker that is not yet confirmed (`modes`: `drop` or `merge` into the closest confirmed speaker), the seconds of silence after which an unconfirmed speaker is removed (`expire_grid`), and how many DER points a setting may cost on dev to be selected (`max_der_increase`). The cleaner is described in [../src/dlstg/cleaner/README.md](../src/dlstg/cleaner/README.md).
+
 ## Use for our model
 
 Training reads the `train` role, model selection and threshold tuning read the `dev` role, and the final results read the `test` role, all through `load_experiment()` and `load_split()`. The model uses the same `frontend` section, and its results are written under `results/<model name>/` with the same fingerprint and scoring.

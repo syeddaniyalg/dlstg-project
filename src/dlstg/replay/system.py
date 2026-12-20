@@ -6,6 +6,7 @@ from diart.sinks import PredictionAccumulator
 from pyannote.core import Annotation, Segment
 
 from dlstg.baselines.base import BaselineSystem
+from dlstg.cleaner.probation import SpeakerCleaner
 from dlstg.evaluation.data import EvalItem
 from dlstg.replay.cache import FrontendCache, FrontendRecord
 
@@ -35,9 +36,10 @@ def replay(record: FrontendRecord, uri: str, clustering: OnlineSpeakerClustering
 
 
 class ReplaySystem(BaselineSystem):
-    def __init__(self, name: str, options: dict, cache: FrontendCache):
+    def __init__(self, name: str, options: dict, cache: FrontendCache, cleaner: dict | None = None):
         super().__init__(name, options)
         self.cache = cache
+        self.cleaner = cleaner
 
     def load(self, device: str, token: str | None) -> None:
         return None
@@ -49,7 +51,11 @@ class ReplaySystem(BaselineSystem):
 
     def diarize_item(self, item: EvalItem) -> Annotation:
         record = self.cache.load(item)
-        return replay(record, item.uri, self.make_clustering(record, item), self.options)
+        clustering = self.make_clustering(record, item)
+        if self.cleaner is not None:
+            clustering = SpeakerCleaner(clustering, step=self.options["step"], duration=self.options["duration"],
+                                        **self.cleaner)
+        return replay(record, item.uri, clustering, self.options)
 
     def diarize(self, audio: Path) -> Annotation:
         raise NotImplementedError("a replay system needs the evaluation item; use diarize_item")

@@ -13,8 +13,8 @@ from dlstg.variant2.model import Scorer
 
 class LearnedSystem(ReplaySystem):
     def __init__(self, name: str, options: dict, cache: FrontendCache, policy: str, scorer: Scorer | None = None,
-                 record_every: int | None = None, new_offset: float = 0.0):
-        super().__init__(name, options, cache)
+                 record_every: int | None = None, new_offset: float = 0.0, cleaner: dict | None = None):
+        super().__init__(name, options, cache, cleaner)
         self.policy, self.scorer = policy, scorer
         self.record_every, self.new_offset = record_every, new_offset
         self.recorder = None
