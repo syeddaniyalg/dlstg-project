@@ -1,0 +1,17 @@
+{
+ "files": 129,
+ "der": 45.00001791985914,
+ "false_alarm": 3.590880306352065,
+ "missed": 22.561900585778304,
+ "confusion": 18.847237027728777,
+ "overlap_der": 54.88306131412387,
+ "speaker_count_error": 3.7364341085271318,
+ "system": "graph_turn_l1",
+ "role": "test",
+ "dataset": "notsofar",
+ "hours": 13.336603333333334,
+ "rtf": 0.006242573502598375,
+ "experiment": "ddfbe82e1443",
+ "split": "2b16653ee735",
+ "seed": 42
+}

@@ -1,0 +1,17 @@
+{
+ "files": 129,
+ "der": 33.2303030624423,
+ "false_alarm": 2.432975226435258,
+ "missed": 24.51249266360154,
+ "confusion": 6.284835172405504,
+ "overlap_der": 49.29379199944769,
+ "speaker_count_error": 0.046511627906976744,
+ "system": "g_oracle",
+ "role": "test",
+ "dataset": "notsofar",
+ "hours": 13.336603333333334,
+ "rtf": 0.004677707417255751,
+ "experiment": "017ef576b5c9",
+ "split": "2b16653ee735",
+ "seed": 42
+}

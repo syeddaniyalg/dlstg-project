@@ -66,10 +66,13 @@ class GraphClustering(LearnedClustering):
         super().__init__(*args, **kwargs)
         self.graph = GraphState(self.max_speakers, self.step)
 
+    def graph_activity(self, assigned: SlidingWindowFeature) -> np.ndarray:
+        newest = newest_frames(assigned.data.shape[0], self.step, self.duration)
+        return assigned.data[-newest:].mean(axis=0)
+
     def __call__(self, segmentation: SlidingWindowFeature, embeddings) -> SlidingWindowFeature:
         assigned = super().__call__(segmentation, embeddings)
-        newest = newest_frames(assigned.data.shape[0], self.step, self.duration)
-        self.graph.update(assigned.data[-newest:].mean(axis=0))
+        self.graph.update(self.graph_activity(assigned))
         return assigned
 
     def decision_view(self, segmentation: SlidingWindowFeature, embeddings: np.ndarray) -> GraphView | None:
@@ -89,3 +92,15 @@ class GraphClustering(LearnedClustering):
         if self.policy == MODEL:
             return self.scorer.probabilities(view.inputs(), self.new_offset)
         return super().option_probabilities(view)
+
+
+class TrueGraphClustering(GraphClustering):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.mapping is None:
+            raise ValueError("true turn-taking needs the reference")
+
+    def graph_activity(self, assigned: SlidingWindowFeature) -> np.ndarray:
+        newest = newest_frames(assigned.data.shape[0], self.step, self.duration)
+        truth = self.truth(assigned)[-newest:]
+        return self.mapping.translate(truth, self.max_speakers).mean(axis=0)

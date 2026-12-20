@@ -39,6 +39,14 @@ The number of training rounds, how often samples are recorded, the size and trai
 
 The two versions to train (with and without turn-taking edges), the number of rounds, how often samples are recorded, the size of the network (hidden units and message-passing layers), its training settings, where the samples are stored, and the new-speaker offsets used during collection and tried on dev. The network is described in [../src/dlstg/variant2/graph/README.md](../src/dlstg/variant2/graph/README.md).
 
+## `variant2_graph_seed7391.yaml`: second training seed for step 3
+
+The same settings as `variant2_graph.yaml`, with three additions: the training seed (7391 instead of the project seed 42), the results folder (`results/variant2_graph_seed7391/`), and `expert_samples_root`, which points to the expert collection of seed 42. The expert's decisions do not depend on the seed, so that collection is reused; collections 2 and 3 and all models are made again under `cache/variant2_graph_seed7391/`. A seed other than 42 is refused unless it has its own results folder and names the expert collection.
+
+## `variant2_graph_true.yaml`: true turn-taking diagnostic for step 3
+
+The same settings as `variant2_graph.yaml` (seed 42), with `true_turn_taking: true`, its own results folder (`results/variant2_graph_true/`) and its own samples (`cache/variant2_graph_true/samples/`). The turn-taking graph is built from the reference instead of from the system's own decisions, so this is a diagnostic, not an online system. All three collections are made again, because the recorded graph features change. The setting is refused unless it has its own results and samples folders. The diagnostic is described in [../src/dlstg/variant2/graph/README.md](../src/dlstg/variant2/graph/README.md).
+
 ## Use for our model
 
 Training reads the `train` role, model selection and threshold tuning read the `dev` role, and the final results read the `test` role, all through `load_experiment()` and `load_split()`. The model uses the same `frontend` section, and its results are written under `results/<model name>/` with the same fingerprint and scoring.

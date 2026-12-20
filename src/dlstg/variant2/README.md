@@ -216,4 +216,4 @@ results/variant2b/
 
 ## 14. Step 3: graph matching network
 
-Step 3 replaces the per-pair scorer with a graph network over all voices and speakers of a chunk, trained with and without turn-taking edges between speakers, and compares both with the scorer of this page. On the test sets, the version without turn-taking edges lowers DER to 22.80, against 27.44 for the scorer of this page, and the turn-taking edges make the result worse. See [graph/README.md](graph/README.md).
+Step 3 replaces the per-pair scorer with a graph network over all voices and speakers of a chunk, trained with and without turn-taking edges between speakers, and compares both with the scorer of this page. On the test sets, it lowers DER to 22.80 to 24.68 across both versions and two training seeds, against 27.44 for the scorer of this page. The turn-taking edges show no reliable effect; with true turn-taking, correct recent history helps by about 5 to 7 points while correct edges add only about 0.3. See [graph/README.md](graph/README.md).

@@ -10,6 +10,7 @@ from tqdm import tqdm
 from dlstg.settings import SEED
 from dlstg.variant2.clustering import NO_LABEL
 from dlstg.variant2.graph.clustering import NEW_TARGET
+from dlstg.variant2.graph import training_seed
 from dlstg.variant2.graph.features import INPUTS
 from dlstg.variant2.graph.model import GraphScorer
 from dlstg.variant2.training import STD_FLOOR, split_by_meeting
@@ -131,8 +132,9 @@ def train_epoch(model: GraphScorer, optimizer, meetings: list[GraphMeeting], bat
 
 def train_graph_scorer(meetings: list[GraphMeeting], settings: dict, turn_taking: bool, device: torch.device,
                        label: str) -> tuple[GraphScorer, list[dict]]:
-    torch.manual_seed(SEED)
-    rng = np.random.default_rng(SEED)
+    seed = training_seed(settings)
+    torch.manual_seed(seed)
+    rng = np.random.default_rng(seed)
     training, validation = split_by_meeting(meetings, settings["validation_share"], rng)
     model = GraphScorer(settings["hidden"], settings["layers"], turn_taking)
     model.set_normalization(normalization(training))

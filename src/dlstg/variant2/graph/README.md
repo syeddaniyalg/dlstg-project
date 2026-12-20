@@ -2,7 +2,7 @@
 
 Step 3 replaces the per-pair scorer of step 2 with a graph network over all voices of a chunk and all known speakers. It answers one question: does joint reasoning over voices and speakers, with or without turn-taking between speakers, add anything on top of a good per-pair scorer? Everything else is kept from step 2 (see [../README.md](../README.md)): the front-end cache, the labels, the expert, the DAgger training, the "new speaker" option, the joint matching, the offset on dev and the evaluation rules.
 
-The step has been implemented and verified (section 5). A first run on 20 training meetings showed unstable training (section 6). The cause was found and fixed (section 7), and a second run on the same 20 meetings trained smoothly (section 8). The full run is complete (sections 9 to 11). On test, graph `noturn` reaches 22.80 DER against 27.44 for the step 2 scorer and 31.18 for tuned diart, while the turn-taking edges make the result worse (+1.89). Section 15 describes the state of the work.
+The step has been implemented and verified (section 5). A first run on 20 training meetings showed unstable training (section 6). The cause was found and fixed (section 7), and a second run on the same 20 meetings trained smoothly (section 8). The full run is complete (sections 9 to 11) and was repeated with a second training seed (section 10.7). On test, the graph network reaches 22.80 to 24.68 DER across both versions and seeds, against 27.44 for the step 2 scorer and 31.18 for tuned diart. The turn-taking edges show no reliable effect: they were worse with one seed and equal with the other. A diagnostic with true turn-taking (section 10.8) shows that correct recent history is worth 4.7 to 6.9 points, while correct edges add only about 0.3. Section 10.9 reports the compute cost. Section 15 describes the state of the work.
 
 ## 1. Graph
 
@@ -329,12 +329,173 @@ Graph `noturn` improves 80% of the recordings against tuned diart (step 2 scorer
 
 - **The graph network improves clearly on the step 2 scorer.** Graph `noturn` lowers test DER from 27.44 to 22.80, and the interval lies entirely below zero on every dataset. Against diart, the whole method lowers DER from 35.93 to 22.80, by 13.13 points (37% relative).
 - **The gain transfers to unseen data.** VoxConverse and NOTSOFAR-1 were never used for training or selection, and both improve significantly. NOTSOFAR-1, where the step 2 scorer gave no significant gain, now improves by 4.33 points against tuned diart.
-- **The turn-taking edges do not help, and on test they hurt.** On dev both versions were equal. On test, `turn` is worse than `noturn` by 1.89 points overall, and significantly so on NOTSOFAR-1 and VoxConverse. On AMI and ICSI, the meeting corpora on which the models were trained, the difference is not significant. A likely explanation is that the turn-taking patterns learned on AMI and ICSI meetings do not carry over to broadcast speech and to other meetings, but this was not tested.
+- **With seed 42, the turn-taking edges did not help, and on test they appeared to hurt.** On dev both versions were equal. On test, `turn` was worse than `noturn` by 1.89 points overall, significantly on NOTSOFAR-1 and VoxConverse. The second training seed (section 10.7) did not repeat this difference, so it is not a reliable effect.
 - **The gain lies in confusion.** False alarm and missed speech change little, and confusion falls on every dataset. This is expected, because the network only changes which speaker a voice is assigned to.
+
+### 10.5 Upper bound: the expert on test
+
+The expert (section 3) was run once on all four test sets after the `test` stage, with the same front end and threshold, to show how much of the possible gain the network reaches. It uses the reference labels, so it is not an online system. Its outputs are in `results/variant2_graph/g_oracle/test/`.
+
+| Dataset | diart | Tuned diart | Step 2 scorer | Graph `noturn` | Expert |
+|---|---|---|---|---|---|
+| AMI | 31.53 | 29.74 | 24.58 | 19.45 | 18.71 |
+| ICSI | 47.20 | 45.36 | 39.06 | 36.74 | 31.54 |
+| NOTSOFAR-1 | 49.96 | 43.87 | 43.27 | 39.53 | 33.23 |
+| VoxConverse | 30.09 | 25.08 | 20.48 | 15.39 | 9.17 |
+| All | 35.93 | 31.18 | 27.44 | 22.80 | about 17.3 |
+
+The pooled value of the expert was computed from its per-dataset values, weighted by each dataset's share of reference speech; these weights reproduce the pooled values of the other systems exactly. The expert's speaker count error is 0.44 on AMI, 0.00 on ICSI, 0.05 on NOTSOFAR-1 and 0.51 on VoxConverse.
+
+- On AMI, graph `noturn` is close to the expert (19.45 against 18.71).
+- Over all test sets, it reaches about 70% of the possible gain over diart (13.1 of about 18.6 points).
+- The largest remaining gaps are on NOTSOFAR-1 and VoxConverse (6.3 and 6.2 points), the two datasets that were not used for training. Since the expert makes almost no speaker count errors, the remaining gap is mainly speaker confusion.
+
+### 10.6 VoxConverse with a 0.25 s collar
+
+The official VoxConverse protocol scores DER with a 0.25 s collar, which leaves out 0.25 s on each side of every reference speaker boundary. This project uses no collar. To compare with a recent result reported under the VoxConverse protocol, the saved VoxConverse test outputs were scored again with a 0.25 s collar, overlapped speech still included. Scoring the same outputs without a collar reproduces the values of section 10.1 exactly. The table is in `results/variant2_graph/collar_voxconverse_test.csv`.
+
+| System | Latency | DER, no collar | DER, 0.25 s collar | Confusion, 0.25 s collar |
+|---|---|---|---|---|
+| diart (AMI thresholds) | 5 s | 30.09 | 27.66 | 22.36 |
+| Tuned diart | 5 s | 25.08 | 22.46 | 17.09 |
+| Step 2 scorer | 5 s | 20.48 | 17.69 | 12.41 |
+| Graph `turn` | 5 s | 18.08 | 15.36 | 10.07 |
+| Graph `noturn` | 5 s | 15.39 | 12.55 | 7.16 |
+| Expert | 5 s | 9.17 | 6.45 | 1.29 |
+
+Reported by Kwon et al., "Delayed-Commitment Online Speaker Tracking for Robust Many-Speaker Diarization", Interspeech 2026 (Table 1, VoxConverse test, 0.25 s collar, own speech detection):
+
+| System | Latency | DER | Confusion |
+|---|---|---|---|
+| diart, VoxConverse thresholds | 0.5 s | 17.02 | 11.40 |
+| Streaming Sortformer | 1.04 s | 16.97 | 12.86 |
+| DC-OST with pyannote speech detection | 0.5 s | 10.74 | 5.47 |
+| DC-OST | 0.5 s | 9.53 | 5.20 |
+
+- With the collar, graph `noturn` (12.55) is better than diart and Streaming Sortformer as evaluated in that paper.
+- DC-OST is better than graph `noturn` by 3.0 points (1.8 points with pyannote speech detection), mainly through lower confusion.
+- The comparison is not fully controlled. DC-OST runs at 0.5 s latency and our system at 5 s. VoxConverse was not used for training or selection in this project. The paper does not state which version of the VoxConverse references it used, while this project uses version 0.3.
+- The collar lowers DER by 2.5 to 3 points for every system, almost entirely through false alarm and missed speech near boundaries. Confusion changes little.
+
+### 10.7 Second training seed
+
+All of step 3 was run a second time with the training seed 7391 instead of 42 (`configs/variant2_graph_seed7391.yaml`, results in `results/variant2_graph_seed7391/`). The seed sets the initial weights, the batch order and the held-out training meetings, and through the models it also changes collections 2 and 3. Collection 1 is decided by the expert, does not depend on the seed, and was reused. The baselines and the step 2 scorer do not depend on this seed. The automatic identity checks of the `dev` stage passed, and dev selected the same configuration as with seed 42: model 3 with offset +1 for both versions.
+
+Test DER over all test sets:
+
+| System | Seed 42 | Seed 7391 | Mean |
+|---|---|---|---|
+| Tuned diart | 31.18 | 31.18 | 31.18 |
+| Step 2 scorer | 27.44 | 27.44 | 27.44 |
+| Graph `turn` | 24.68 | 23.76 | 24.22 |
+| Graph `noturn` | 22.80 | 23.92 | 23.36 |
+
+Test DER per dataset with seed 7391 (seed 42 in brackets):
+
+| System | AMI | ICSI | NOTSOFAR-1 | VoxConverse |
+|---|---|---|---|---|
+| Graph `turn` | 19.62 (19.92) | 34.08 (35.01) | 40.07 (40.83) | 16.95 (18.08) |
+| Graph `noturn` | 19.28 (19.45) | 37.75 (36.74) | 40.16 (39.53) | 16.99 (15.39) |
+
+Paired bootstrap on test, over all test sets (95% interval):
+
+| Comparison | Seed 42 | Seed 7391 |
+|---|---|---|
+| `noturn` vs tuned diart | **-8.38 [-9.50, -7.30]** | **-7.27 [-8.34, -6.18]** |
+| `noturn` vs step 2 scorer | **-4.64 [-5.52, -3.81]** | **-3.53 [-4.38, -2.69]** |
+| `turn` vs tuned diart | **-6.50 [-7.45, -5.50]** | **-7.42 [-8.37, -6.48]** |
+| `turn` vs step 2 scorer | **-2.76 [-3.61, -1.90]** | **-3.68 [-4.49, -2.89]** |
+| `turn` vs `noturn` | **+1.89 [+1.14, +2.68]** | -0.16 [-0.73, +0.41] |
+
+With seed 7391, `turn` and `noturn` do not differ significantly on any dataset (NOTSOFAR-1: -0.09 [-0.79, +0.65]; VoxConverse: -0.04 [-0.78, +0.75]). On dev, the two versions did not differ with either seed (seed 7391: +0.48 [-0.49, +1.92]).
+
+- **The gain of the graph network is robust to the seed.** With both seeds, both versions are significantly better than the step 2 scorer (by 2.8 to 4.6 points) and than tuned diart (by 6.5 to 8.4 points). The DER of each version changes by about 1 point between the seeds, much less than these gains.
+- **The effect of the turn-taking edges is not.** With seed 42, `turn` was worse than `noturn` by 1.89 points; with seed 7391, the two are equal. A difference of this size lies within the variation between seeds, so the bootstrap interval of a single run, which only reflects the choice of test recordings, overstated it. The turn-taking edges therefore show no reliable effect, positive or negative.
+- Two seeds show whether the results repeat, but they do not measure the spread between seeds precisely.
+
+### 10.8 True turn-taking (diagnostic)
+
+The turn-taking graph normally records who the system itself decided was speaking, so its edges inherit the system's errors. This diagnostic asks whether correct turn-taking information would help. It follows the true-history diagnostic of variant 1B (section 3b of [../../variant1b/README.md](../../variant1b/README.md)).
+
+- **What changes.** After each step, the graph is updated with who really spoke in the newest 0.5 s according to the reference, instead of with the system's decision. The reference names people while the system numbers speakers, so the truth is translated through the causal mapping that already produces the training targets: each system speaker is linked to the person with whom its decided speech has overlapped most so far. Speakers without a person receive no activity. Errors of the mapping itself are kept.
+- **What it affects.** The two speaker features taken from the graph (activity in the last step, share of turns) in both versions, and the speaker-to-speaker edges in `turn`. Everything else, including the decisions of the expert, is unchanged. Comparing `turn` with `noturn` under true turn-taking therefore isolates the effect of correct turn-taking edges.
+- **What it is not.** It reads the reference at test time, so it is not an online system. Both versions are trained again with true graph features (seed 42), and all three collections are made again.
+
+Checks before the run:
+
+| Check | Result |
+|---|---|
+| Guards: the setting is refused with the normal results folder, the normal samples folder or the normal expert collection | passed |
+| With the diart policy on one dev recording (IS1008a), the decisions are identical with and without true turn-taking | byte-identical RTTM |
+| At every step of that recording, each mapped system speaker receives exactly its person's true activity and every other speaker receives none | 1,888 of 1,888 steps; 98% of the reference speech reaches the graph, the rest falls before a person is first mapped |
+| The seed 42 model with the normal graph reproduces its official dev output | byte-identical RTTM |
+| Train stage on one meeting per training set: the expert samples differ from the normal ones only in the graph-derived speaker features and the speaker-to-speaker edges | targets, voice, voice-to-speaker and voice-to-voice features identical |
+| Dev stage on one recording per dev set, with the automatic identity checks of the diart and expert policies | passed |
+| The 13 checks of the second seed (unchanged seed 42 behaviour) | 13 of 13 passed |
+
+Results are in `results/variant2_graph_true/`. Dev selected model 3 with offset +2 for both versions (dev DER: `turn` 18.37, `noturn` 18.69; `turn` vs `noturn` -0.32 [-0.45, -0.20]).
+
+Test DER over all test sets, with the normal graph (seed 42 / seed 7391) and with true turn-taking:
+
+| Version | Normal graph | True turn-taking |
+|---|---|---|
+| `noturn` | 22.80 / 23.92 | 18.06 |
+| `turn` | 24.68 / 23.76 | 17.77 |
+| Expert (upper bound, section 10.5) | 17.28 | 17.28 |
+
+Test DER per dataset with true turn-taking:
+
+| System | AMI | ICSI | NOTSOFAR-1 | VoxConverse |
+|---|---|---|---|---|
+| True `turn` | 16.52 | 30.16 | 32.25 | 10.99 |
+| True `noturn` | 17.00 | 30.47 | 33.03 | 11.02 |
+| Expert | 18.71 | 31.54 | 33.23 | 9.17 |
+
+Paired bootstrap on test, over all test sets (95% interval; `bootstrap_test.csv` and `bootstrap_true_vs_predicted.csv`):
+
+| Comparison | DER difference |
+|---|---|
+| True `turn` vs true `noturn` | **-0.28 [-0.52, -0.05]** |
+| True `noturn` vs normal `noturn`, seed 42 / seed 7391 | **-4.74 [-5.32, -4.17]** / **-5.86 [-6.56, -5.21]** |
+| True `turn` vs normal `turn`, seed 42 / seed 7391 | **-6.91 [-7.73, -6.18]** / **-5.99 [-6.61, -5.40]** |
+| True `turn` vs expert | +0.49 [+0.08, +0.93] |
+| True `noturn` vs expert | +0.77 [+0.39, +1.18] |
+
+- **Correct recent history is worth a great deal.** With true turn-taking, both versions improve by 4.7 to 6.9 points. This holds for `noturn` as well, which has no turn-taking edges, so most of the gain comes from the two graph-derived speaker features (activity in the last step and share of turns).
+- **Correct turn-taking edges add little.** Under true turn-taking, `turn` is better than `noturn` by 0.28 points on test and 0.32 on dev. The test difference is significant over the recordings, but it is smaller than the difference between the two training seeds (about 1 point), and only one seed was run here. It is therefore not established.
+- **The models come close to the expert.** True `turn` is 0.49 points behind the expert over all test sets. It is better than the expert on AMI, ICSI and NOTSOFAR-1 and worse on VoxConverse. The expert decides from the reference but with a fixed rule, so a learned model with true history can exceed it on some datasets.
+- **What limits the system.** The turn-taking information is useful only when it is correct. In the online system, the graph records the system's own decisions, and their errors accumulate in it. This matches the true-history diagnostic of variant 1B.
+
+### 10.9 Compute cost
+
+Every test run records the processing time of each recording in its `timings.jsonl` file. The real-time factor (RTF) is the total processing time divided by the total audio time (68.7 hours, 380 recordings); lower is faster. All runs used the development laptop (RTX 4050, 6 GB).
+
+| System | What is timed | RTF |
+|---|---|---|
+| diart, live | full pipeline: segmentation, embedding and assignment | 0.0109 |
+| pyannote, offline | full pipeline | 0.0460 |
+| diart, replay | assignment only, over the cached front end | 0.0019 |
+| Tuned diart, replay | assignment only | 0.0023 |
+| Step 2 scorer | assignment only | 0.0050 |
+| Graph `turn` | assignment only | 0.0087 |
+| Graph `noturn` | assignment only | 0.0084 |
+
+The front end therefore costs about 0.0109 - 0.0019 = 0.009 RTF, and the graph network adds about 0.0065 RTF over the assignment of diart. The full online system with the graph network is estimated at about 0.017 RTF, roughly 60 times faster than real time. The algorithmic latency is the same as that of diart at every setting, because the front end and the windowing are unchanged.
+
+Trainable parameters, counted from the saved models:
+
+| Model | Parameters |
+|---|---|
+| Step 2 scorer | 606 |
+| Graph `noturn` | 44,818 |
+| Graph `turn` | 52,210 |
+
+- **Trade-off.** At the same latency, the graph network costs about 1.6 times as much compute as diart and needs training, but it lowers test DER by 8 to 13 points. The added cost is small and the system stays far faster than real time.
+- **Limits of these numbers.** The RTF of the full graph system is a sum of two measured parts, not an end-to-end measurement. Runs often used two processes on one GPU, with other programs open, so the times are approximate. The time spent on collecting samples and training was not recorded. The parameters of the frozen front end were not counted.
 
 ## 11. Conclusion
 
-Joint reasoning over all voices of a chunk and all known speakers, learned with DAgger, improves online speaker assignment well beyond the per-pair scorer of step 2: test DER falls from 27.44 to 22.80, and from 35.93 for diart. The question that step 3 was built to answer has a negative answer: in the form used here, the turn-taking edges between speakers do not add to this gain, and they reduce it on corpora outside the training domain. The gain comes from the graph over voices and speakers itself.
+Joint reasoning over all voices of a chunk and all known speakers, learned with DAgger, improves online speaker assignment well beyond the per-pair scorer of step 2: test DER falls from 27.44 to 22.80, and from 35.93 for diart. The gain holds with a second training seed (23.36 on average for `noturn` and 24.22 for `turn`). The question that step 3 was built to answer has a negative answer: in the form used here, the turn-taking edges between speakers do not add to this gain. With one seed they made the result worse, with the other they made no difference, so they show no reliable effect either way. The gain comes from the graph over voices and speakers itself. The true turn-taking diagnostic explains why: correct recent history of who spoke lowers test DER by 4.7 to 6.9 points, while correct turn-taking edges add only about 0.3 points. The limit is the errors that accumulate in the system's own history, not the form of the graph. The graph network adds a small compute cost (about 0.0065 RTF) and keeps the latency of diart.
 
 ## 12. Use
 
@@ -345,6 +506,10 @@ python scripts/run_variant2_graph.py test --workers 2
 ```
 
 The front-end caches are reused and are not computed again. The dev stage needs the dev results of step 2 (`results/variant2b/`), and the test stage needs its test results, because both versions are compared with the selected step 2 scorer. Every stage resumes where it stopped.
+
+A second training seed is run with the same commands and `--settings configs/variant2_graph_seed7391.yaml` (see [../../../../configs/README.md](../../../../configs/README.md)). It writes to `results/variant2_graph_seed7391/` and leaves the seed 42 results untouched. Before the run, 13 checks passed: the seed 42 paths and selection are unchanged, training with seed 42 gives bit-identical weights to the code before the change, seed 7391 gives different weights, and the guards refuse a second seed that would write into the seed 42 folders. The stages were not run end to end with seed 7391 before the full run.
+
+The true turn-taking diagnostic (section 10.8) is run with the same commands and `--settings configs/variant2_graph_true.yaml`.
 
 ## 13. Outputs
 
@@ -361,6 +526,12 @@ results/variant2_graph/
   error_types_dev.csv              merge, split and swap shares on dev
   test_results.csv                 test results of tuned diart, diart, the step 2 scorer and both versions
   bootstrap_test.csv               each version against tuned diart, diart and the step 2 scorer, and turn against noturn, on test
+  collar_voxconverse_test.csv      VoxConverse test DER of all systems without and with a 0.25 s collar (section 10.6)
+  g_oracle/test/                   the expert on test, as an upper bound (section 10.5)
+cache/variant2_graph_seed7391/samples/   collections 2 and 3 of the second training seed (section 10.7)
+results/variant2_graph_seed7391/         the same outputs as results/variant2_graph/, for the second training seed
+cache/variant2_graph_true/samples/       all collections of the true turn-taking diagnostic (section 10.8)
+results/variant2_graph_true/             the same outputs as results/variant2_graph/, for the true turn-taking diagnostic
 ```
 
 ## 14. Limitations
@@ -368,9 +539,10 @@ results/variant2_graph/
 - Speaker memory is carried by features (continuity, time since the speaker spoke, number of updates), not by a learned recurrent state such as a GRU. A recurrent state would need training on whole sequences instead of single steps.
 - The training data is the same as in step 2: about 1,000 new-speaker events and 185 training meetings, which is small for a network with about 50,000 parameters.
 - The models and offsets are selected on 20 dev recordings from AMI and ICSI only.
-- The turn-taking edges are learned from AMI and ICSI meetings only, which may explain why they hurt on NOTSOFAR-1 and VoxConverse (section 10.4).
-- Each setting was trained once, with the seed 42. The variation between runs with other seeds was not measured.
-- The latency is that of diart in this project, 5 s. Shorter latencies were not tested.
+- The turn-taking edges are learned from AMI and ICSI meetings only.
+- The training was run with two seeds (42 and 7391). Two seeds show whether a result repeats, but they do not measure the spread between seeds precisely. The other experiments (the expert, the collar and the latency runs) use the models of seed 42 only.
+- The latency of the runs on this page is 5 s. Latencies of 1 s and 0.5 s were tested separately with the seed 42 models (see [../../latency/README.md](../../latency/README.md)).
+- The true turn-taking diagnostic was run with one seed (42).
 
 ## 15. Status
 
@@ -384,6 +556,10 @@ results/variant2_graph/
 | Investigation and fix of the unstable training | complete (section 7) |
 | Second run on 20 training meetings | `train` and `dev` complete (section 8) |
 | Full run (`train`, `dev`, `test`) | complete (sections 9 to 11); outputs in `cache/variant2_graph/` and `results/variant2_graph/` |
+| Second training seed, 7391 (section 10.7) | complete; outputs in `cache/variant2_graph_seed7391/` and `results/variant2_graph_seed7391/` |
+| True turn-taking diagnostic (section 10.8) | complete; outputs in `cache/variant2_graph_true/` and `results/variant2_graph_true/`; the comparison with the normal graph (`bootstrap_true_vs_predicted.csv`) was computed afterwards from the saved outputs with `dlstg.evaluation.bootstrap` |
+| Compute cost (section 10.9) | computed afterwards from the saved timings and models; no new runs |
+| Expert on test (section 10.5) and VoxConverse with a 0.25 s collar (section 10.6) | run after the `test` stage with the existing code, from small scripts outside the project; the expert outputs and the collar table are in `results/variant2_graph/` |
 | Count of better and worse test recordings (section 10.3) | computed afterwards from the saved outputs with the scoring of `dlstg.evaluation.bootstrap`; not part of the `test` stage, so not written to `results/` |
 
 The runs on 20 meetings used a temporary folder outside the project, which may be deleted at any time. Their results are recorded in this page.

@@ -16,7 +16,7 @@ from dlstg.variant1b import workflow as variant1b
 from dlstg.variant1b.tuning import Paths
 from dlstg.variant2 import workflow as step2
 from dlstg.variant2.clustering import DIART, MODEL, ORACLE
-from dlstg.variant2.graph import GROUP
+from dlstg.variant2.graph import load_settings, results_group
 from dlstg.variant2.graph.model import save_graph_scorer
 from dlstg.variant2.graph.runner import collect_job, evaluate_job
 from dlstg.variant2.graph.training import load_graph_samples, train_graph_scorer
@@ -28,17 +28,23 @@ EXPERT_ROUND = 1
 STEP2_LABEL = "step 2 scorer"
 
 
-def group_root(experiment: Experiment) -> Path:
-    return experiment.results_root / GROUP
+def group_root(experiment: Experiment, settings: dict) -> Path:
+    return experiment.results_root / results_group(settings)
+
+
+def expert_root(experiment: Experiment, settings: dict) -> Path:
+    key = "expert_samples_root" if "expert_samples_root" in settings else "samples_root"
+    return step2.samples_root(experiment, {"samples_root": settings[key]})
 
 
 def samples_dir(experiment: Experiment, settings: dict, version: str, round_index: int) -> Path:
-    root = step2.samples_root(experiment, settings)
-    return root / f"round{round_index}" if round_index == EXPERT_ROUND else root / version / f"round{round_index}"
+    if round_index == EXPERT_ROUND:
+        return expert_root(experiment, settings) / f"round{round_index}"
+    return step2.samples_root(experiment, settings) / version / f"round{round_index}"
 
 
-def model_path(experiment: Experiment, version: str, round_index: int) -> Path:
-    return group_root(experiment) / "models" / f"{version}_round{round_index}.pt"
+def model_path(experiment: Experiment, settings: dict, version: str, round_index: int) -> Path:
+    return group_root(experiment, settings) / "models" / f"{version}_round{round_index}.pt"
 
 
 def system_name(version: str, round_index: int, offset: float) -> str:
@@ -49,15 +55,16 @@ def graph_label(version: str) -> str:
     return f"graph {version}"
 
 
-def collection_policy(experiment: Experiment, version: str, round_index: int) -> tuple[str, str | None]:
+def collection_policy(experiment: Experiment, settings: dict, version: str,
+                      round_index: int) -> tuple[str, str | None]:
     if round_index == EXPERT_ROUND:
         return ORACLE, None
-    return MODEL, str(model_path(experiment, version, round_index - 1))
+    return MODEL, str(model_path(experiment, settings, version, round_index - 1))
 
 
 def collect_round(experiment: Experiment, paths: Paths, settings_path: Path, settings: dict, version: str,
                   round_index: int, delta: float, workers: int, limit: int | None) -> None:
-    policy, scorer = collection_policy(experiment, version, round_index)
+    policy, scorer = collection_policy(experiment, settings, version, round_index)
     target = samples_dir(experiment, settings, version, round_index)
     label = "expert round" if round_index == EXPERT_ROUND else f"{version} round {round_index}"
     jobs = [Job(f"collect {label}", policy, scorer, "train", delta, paths, settings_path,
@@ -72,7 +79,7 @@ def collect_round(experiment: Experiment, paths: Paths, settings_path: Path, set
 
 def train_round(experiment: Experiment, settings: dict, version: str, turn_taking: bool,
                 round_index: int) -> pd.DataFrame:
-    path = model_path(experiment, version, round_index)
+    path = model_path(experiment, settings, version, round_index)
     history_path = path.with_suffix(".csv")
     if path.exists() and history_path.exists():
         return pd.read_csv(history_path)
@@ -107,7 +114,7 @@ def candidate_jobs(experiment: Experiment, paths: Paths, settings_path: Path, se
             Job(ORACLE_NAME, ORACLE, None, role, delta, paths, settings_path, limit)]
     for version in settings["versions"]:
         for round_index in range(1, settings["rounds"] + 1):
-            path = model_path(experiment, version, round_index)
+            path = model_path(experiment, settings, version, round_index)
             if not path.exists():
                 raise SystemExit(f"{path} is missing; run the train stage first")
             jobs += [Job(system_name(version, round_index, offset), MODEL, str(path), role, delta, paths,
@@ -169,14 +176,14 @@ def comparisons(experiment: Experiment, role: str, graphs: list[tuple], referenc
     return pd.DataFrame(rows)
 
 
-def selected_graphs(experiment: Experiment) -> list[tuple]:
-    path = group_root(experiment) / SELECTION_FILE
+def selected_graphs(experiment: Experiment, settings: dict) -> list[tuple]:
+    path = group_root(experiment, settings) / SELECTION_FILE
     if not path.exists():
         raise SystemExit("no model selected yet; run the dev stage first")
     selection = json.loads(path.read_text())
     if not selection:
         raise SystemExit("no graph model was eligible on dev")
-    return [(graph_label(version), GROUP, chosen["model"]) for version, chosen in selection.items()]
+    return [(graph_label(version), results_group(settings), chosen["model"]) for version, chosen in selection.items()]
 
 
 def select(table: pd.DataFrame, jobs: list[Job], versions: dict) -> dict:
@@ -190,9 +197,9 @@ def select(table: pd.DataFrame, jobs: list[Job], versions: dict) -> dict:
     return selection
 
 
-def save(experiment: Experiment, table: pd.DataFrame, name: str) -> None:
-    group_root(experiment).mkdir(parents=True, exist_ok=True)
-    table.to_csv(group_root(experiment) / name, index=False)
+def save(experiment: Experiment, settings: dict, table: pd.DataFrame, name: str) -> None:
+    group_root(experiment, settings).mkdir(parents=True, exist_ok=True)
+    table.to_csv(group_root(experiment, settings) / name, index=False)
 
 
 def error_types(experiment: Experiment, role: str, systems: list[tuple]) -> pd.DataFrame:
@@ -204,31 +211,33 @@ def error_types(experiment: Experiment, role: str, systems: list[tuple]) -> pd.D
 def run_dev(experiment: Experiment, paths: Paths, settings_path: Path, settings: dict, workers: int,
             limit: int | None) -> pd.DataFrame:
     step2.require_cache(experiment, paths, "dev", limit)
+    group = results_group(settings)
     reference, scorer = tuned_diart(experiment), step2_system(experiment)
     jobs = candidate_jobs(experiment, paths, settings_path, settings, "dev", limit)
     run_jobs(evaluate_job, jobs, workers, "evaluate on dev")
-    assert_same_outputs(experiment, "dev", limit, (GROUP, DIART_NAME), reference[1:],
+    assert_same_outputs(experiment, "dev", limit, (group, DIART_NAME), reference[1:],
                         "the diart policy does not reproduce tuned diart")
-    assert_same_outputs(experiment, "dev", limit, (GROUP, ORACLE_NAME), (variant2.GROUP, step2.ORACLE_NAME),
+    assert_same_outputs(experiment, "dev", limit, (group, ORACLE_NAME), (variant2.GROUP, step2.ORACLE_NAME),
                         "the expert policy does not reproduce the expert of step 2")
     fixed = [reference, scorer] if limit is None else [reference]
     rows = [{"system": label, "name": name, **step2.pooled(experiment, group, name, "dev", limit)}
             for label, group, name in fixed]
-    rows += [{"system": job.name, "name": job.name, **step2.pooled(experiment, GROUP, job.name, "dev", limit)}
+    rows += [{"system": job.name, "name": job.name, **step2.pooled(experiment, group, job.name, "dev", limit)}
              for job in jobs]
     table = pd.DataFrame(rows)
     limit_error = table.iloc[0]["speaker_count_error"] + settings["max_extra_speaker_error"]
     table = table.assign(eligible=table["speaker_count_error"] <= limit_error + 1e-9)
     if limit is not None:
         return table
-    save(experiment, table, "dev.csv")
+    save(experiment, settings, table, "dev.csv")
     selection = select(table, jobs, settings["versions"])
-    (group_root(experiment) / SELECTION_FILE).write_text(json.dumps(selection, indent=1))
+    (group_root(experiment, settings) / SELECTION_FILE).write_text(json.dumps(selection, indent=1))
     if selection:
-        graphs = selected_graphs(experiment)
-        save(experiment, comparisons(experiment, "dev", graphs, [reference, scorer], None), "bootstrap_dev.csv")
-        systems = [reference, scorer, *graphs, ("expert", GROUP, ORACLE_NAME)]
-        save(experiment, error_types(experiment, "dev", systems), "error_types_dev.csv")
+        graphs = selected_graphs(experiment, settings)
+        save(experiment, settings, comparisons(experiment, "dev", graphs, [reference, scorer], None),
+             "bootstrap_dev.csv")
+        systems = [reference, scorer, *graphs, ("expert", group, ORACLE_NAME)]
+        save(experiment, settings, error_types(experiment, "dev", systems), "error_types_dev.csv")
     return table
 
 
@@ -246,17 +255,18 @@ def dataset_scores(experiment: Experiment, system: tuple, role: str, dataset: st
 
 
 def run_test(experiment: Experiment, paths: Paths, settings_path: Path, workers: int) -> pd.DataFrame:
-    graphs = selected_graphs(experiment)
-    selection = json.loads((group_root(experiment) / SELECTION_FILE).read_text())
+    settings = load_settings(settings_path)
+    graphs = selected_graphs(experiment, settings)
+    selection = json.loads((group_root(experiment, settings) / SELECTION_FILE).read_text())
     step2.require_cache(experiment, paths, "test", None)
     delta = step2.tuned_delta(experiment)
-    jobs = [Job(chosen["model"], MODEL, str(group_root(experiment) / "models" / chosen["scorer"]), "test", delta,
+    jobs = [Job(chosen["model"], MODEL, str(group_root(experiment, settings) / "models" / chosen["scorer"]), "test", delta,
                 paths, settings_path, new_offset=chosen["offset"]) for chosen in selection.values()]
     run_jobs(evaluate_job, jobs, workers, "evaluate on test")
     diart = ("diart", variant1b.BASELINE_GROUP, variant1b.BASELINE_SYSTEM)
     references = [tuned_diart(experiment), diart, step2_system(experiment)]
     table = pd.DataFrame([dataset_scores(experiment, system, "test", dataset)
                           for system in references + graphs for dataset in experiment.datasets("test")])
-    save(experiment, table, "test_results.csv")
-    save(experiment, comparisons(experiment, "test", graphs, references, None), "bootstrap_test.csv")
+    save(experiment, settings, table, "test_results.csv")
+    save(experiment, settings, comparisons(experiment, "test", graphs, references, None), "bootstrap_test.csv")
     return table

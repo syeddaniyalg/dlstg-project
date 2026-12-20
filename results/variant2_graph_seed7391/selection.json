@@ -1,0 +1,12 @@
+{
+ "turn": {
+  "model": "g_turn_round3_o1.0",
+  "scorer": "turn_round3.pt",
+  "offset": 1.0
+ },
+ "noturn": {
+  "model": "g_noturn_round3_o1.0",
+  "scorer": "noturn_round3.pt",
+  "offset": 1.0
+ }
+}

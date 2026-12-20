@@ -1,0 +1,17 @@
+{
+ "files": 129,
+ "der": 49.33989320185566,
+ "false_alarm": 3.4255586589075593,
+ "missed": 23.7812164555034,
+ "confusion": 22.1331180874447,
+ "overlap_der": 57.27880424256436,
+ "speaker_count_error": 1.0775193798449612,
+ "system": "tuned_diart_l0.5",
+ "role": "test",
+ "dataset": "notsofar",
+ "hours": 13.336603333333334,
+ "rtf": 0.002832777315530095,
+ "experiment": "7bdd0d179a22",
+ "split": "2b16653ee735",
+ "seed": 42
+}

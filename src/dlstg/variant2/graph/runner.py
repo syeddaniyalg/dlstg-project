@@ -5,7 +5,7 @@ from dlstg.evaluation.data import load_split
 from dlstg.evaluation.runner import evaluate
 from dlstg.experiment import load_experiment
 from dlstg.replay import diart_options, frontend_cache
-from dlstg.variant2.graph import GROUP
+from dlstg.variant2.graph import load_settings, results_group, true_turn_taking
 from dlstg.variant2.graph.model import load_graph_scorer
 from dlstg.variant2.graph.system import GraphSystem
 from dlstg.variant2.runner import Job, prepare_process
@@ -16,7 +16,8 @@ def make_system(job: Job, experiment) -> GraphSystem:
     cache = frontend_cache(experiment, frontend, job.role)
     scorer = load_graph_scorer(job.scorer) if job.scorer else None
     options = {**frontend, "delta_new": job.delta}
-    return GraphSystem(job.name, options, cache, job.policy, scorer, job.record_every, job.new_offset)
+    return GraphSystem(job.name, options, cache, job.policy, scorer, job.record_every, job.new_offset,
+                       true_turn_taking(load_settings(job.settings)))
 
 
 def collect_job(job: Job) -> str:
@@ -39,5 +40,5 @@ def evaluate_job(job: Job) -> str:
         missing = system.cache.missing(items)
         if missing:
             raise RuntimeError(f"{dataset}: {len(missing)} recordings are not cached; run scripts/cache_frontend.py")
-        evaluate(system, items, experiment, job.role, dataset, GROUP)
+        evaluate(system, items, experiment, job.role, dataset, results_group(load_settings(job.settings)))
     return job.name
