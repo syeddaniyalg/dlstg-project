@@ -20,7 +20,7 @@ The systems are defined in `configs/baselines.yaml`. The roles, the front end an
 | `diart` | Online | Rolling 5 s buffer updated every 0.5 s, latency 5 s. Local segmentation, overlap-aware embeddings and incremental clustering against speaker centroids. Thresholds are the AMI values published in the diart repository (`tau_active` 0.507, `rho_update` 0.006, `delta_new` 1.057). | `pyannote/segmentation`, `pyannote/embedding` |
 | `pyannote` | Offline | Pipeline `pyannote/speaker-diarization-3.1`: segmentation, embeddings and agglomerative clustering over the whole recording. Used as the upper reference. | `pyannote/segmentation-3.0`, `pyannote/wespeaker-voxceleb-resnet34-LM` |
 | `turn_spectral` | Offline | Re-implementation inspired by Turn-to-Diarize: speech detection, speaker-change detection on sliding embeddings, and constrained spectral clustering with the Turn-to-Diarize preset of the `spectralcluster` package. The published Turn-to-Diarize model is not public. | `pyannote/segmentation-3.0`, `pyannote/embedding` |
-| `lseend` | Online | LS-EEND (IEEE TASLP 2025) with the authors' AMI checkpoint. Optional and not run (see Section 8). | `ami.ckpt` from the authors |
+| `lseend` | Online | LS-EEND (Liang and Li, IEEE TASLP 2025): frame-wise streaming end-to-end model, run with the authors' code and post-processing on 8 kHz audio. Evaluated on AMI only, the one test set with an adapted checkpoint (see Section 4.4). | `ami.ckpt` from the authors |
 
 The pyannote pipeline `community-1` was not used. It requires pyannote.audio 4, which requires torch 2.8 or newer and numpy 2, while diart requires numpy below 2.
 
@@ -85,6 +85,27 @@ All three systems run far faster than real time on the RTX 4050.
 
 ![Baseline real-time factor](../results/baselines/figures/baseline_realtime_factor.png)
 
+### 4.4 LS-EEND on AMI
+
+LS-EEND was run on the 16 AMI test meetings with the authors' code ([Audio-WestlakeU/FS-EEND](https://github.com/Audio-WestlakeU/FS-EEND)) and their AMI checkpoint, under the same scoring and fingerprint (`017ef576b5c9`) as the other baselines.
+
+| Metric | LS-EEND |
+|---|---|
+| DER | 22.40 |
+| False alarm / missed speech / confusion | 3.93 / 12.67 / 5.79 |
+| Overlap DER | 39.72 |
+| Speaker-count error | 0.13 |
+| Real-time factor | 0.14 |
+
+Setup:
+
+- **Audio.** The checkpoint and its features are fixed to 8 kHz (23 mel bands up to 4 kHz, 25 ms window, 10 ms hop). Each recording is resampled from 16 kHz to 8 kHz with torchaudio before inference.
+- **Post-processing.** The authors' own rule is kept: threshold 0.5 and a median filter of 11 frames. The model itself waits 9 frames (0.9 s); the centred median filter adds about 0.5 s of look-ahead, so the effective latency is about 1.4 s.
+- **Environment.** The authors pin torch 1.13. The run uses torch 2.5.1 in `torch_env`; only inference code is used, so pytorch-lightning is not needed. The authors' check of streaming against batch inference matches (largest difference 4.0e-4), and the checkpoint loads without missing or unexpected keys.
+- **Published result.** The paper reports 20.76% on AMI test. The run gives 22.40%. The cause of the difference was not identified; possible causes are the reference labels and UEM, the resampling method and the torch version.
+
+The comparison with our system at the same latency is in Section 7.3 of [../src/dlstg/latency/README.md](../src/dlstg/latency/README.md).
+
 ## 5. Validation of the evaluation setup
 
 The official model card of `pyannote/speaker-diarization-3.1` reports 18.8% DER on AMI (headset mix, `only_words` references) and 11.2% on VoxConverse (version 0.3), with no collar and overlapping speech included. Our evaluation gives 18.81% and 11.18%. The data, the references and the scoring therefore reproduce the published numbers.
@@ -124,7 +145,10 @@ The notebook `run_baselines.ipynb` runs the evaluation with the **Python (torch_
 python scripts/evaluate_baselines.py diart pyannote turn_spectral
 python scripts/evaluate_baselines.py diart --limit 2
 python scripts/evaluate_baselines.py diart --role dev
+python scripts/evaluate_baselines.py lseend --datasets ami
 ```
+
+For `lseend`, the authors' code is downloaded to `external/FS-EEND-main/` and the checkpoint to `models/lseend/ami.ckpt` on the first run.
 
 Recordings that already have an output are skipped, so an interrupted run continues where it stopped.
 
@@ -144,7 +168,7 @@ Models are cached in two places: the Hugging Face cache of the project (`models/
 
 ## 8. Limitations
 
-- **LS-EEND was not run.** It requires torch 1.13 and pytorch-lightning 1.8.2 and therefore its own environment. The online state of the art is represented only by its published result (20.76% DER on AMI, in a different setup).
+- **LS-EEND was run on AMI only.** The authors provide no checkpoint adapted to ICSI, NOTSOFAR-1 or VoxConverse, and the model handles at most 8 speakers. It runs on 8 kHz audio, while all other systems use 16 kHz.
 - **diart was not tuned on our dev set.** It uses the AMI thresholds published by its authors. Tuning on the `dev` role would make the comparison with our tuned model stricter.
 - **The ICSI test set is small.** With 3 meetings, its results carry a wide uncertainty.
 - **NOTSOFAR-1 uses one device per meeting.** Results on all 819 device recordings may differ.

@@ -2,7 +2,7 @@
 
 All systems of this project run with diart's 5 s rolling window, a 0.5 s step and a latency of 5 s. This experiment evaluates the same systems, with the same trained models, offsets and thresholds, at a latency of 1 s and of 0.5 s, so that they can be compared with published online systems that report results at about 1 s. The window stays 5 s, as in diart.
 
-Status: complete. Implemented and checked (section 3), and evaluated on the test role at 1 s and 0.5 s (section 7). Against tuned diart, graph `noturn` gains 7.9 points at 1 s and 7.7 points at 0.5 s, and on AMI at 1 s it reaches 21.67 against 20.76 for LS-EEND.
+Status: complete. Implemented and checked (section 3), and evaluated on the test role at 1 s and 0.5 s (section 7). Against tuned diart, graph `noturn` gains 7.9 points at 1 s and 7.7 points at 0.5 s, and on AMI at 1 s it reaches 21.67 against 22.40 for LS-EEND run under the same scoring, a difference that is not significant.
 
 ## 1. What latency changes
 
@@ -111,7 +111,26 @@ Peer-reviewed online results on the AMI test set (Mix-Headset, full partition), 
 | 1 s | 21.67 | 20.76 (LS-EEND, Liang and Li, IEEE TASLP 2025); 30.4 (diart, Coria et al., ASRU 2021) |
 | 0.5 s | 24.95 | no comparable result found |
 
-At 1 s, graph `noturn` is 0.9 points behind LS-EEND, an end-to-end model trained on AMI, and 8.7 points better than diart as published. diart as run in this project (33.45 at 1 s, 31.53 at 5 s) is about 3 points worse than the published diart; the published system was tuned separately for each dataset and used older library versions.
+At 1 s, graph `noturn` is 0.9 points behind the published LS-EEND result, an end-to-end model adapted on AMI, and 8.7 points better than diart as published.
+
+**LS-EEND under the same scoring.** LS-EEND was also run on the AMI test set with the authors' code and checkpoint, scored exactly like our systems (Section 4.4 of [../../../notebooks/README.md](../../../notebooks/README.md)). Its model delay is 0.9 s, and its median filter adds about 0.5 s of look-ahead, so its effective latency is about 1.4 s.
+
+| System | DER | False alarm / missed / confusion | Overlap DER | Speaker-count error |
+|---|---|---|---|---|
+| LS-EEND | 22.40 | 3.93 / 12.67 / 5.79 | **39.72** | **0.13** |
+| Graph `noturn`, 1 s | **21.67** | 4.42 / 10.88 / 6.38 | 41.04 | 4.94 |
+| Graph `turn`, 1 s | 22.27 | 4.44 / 10.75 / 7.08 | 41.68 | 4.19 |
+| Graph `noturn`, 0.5 s | 24.95 | 5.37 / 11.93 / 7.65 | 44.20 | 8.13 |
+
+Paired bootstrap against LS-EEND over the 16 meetings (`paired_bootstrap` of `dlstg.evaluation.bootstrap`, 10,000 resamples, seed 42), difference in DER points with the 95% interval:
+
+| Comparison | DER difference | Confusion difference | Resamples where ours is better |
+|---|---|---|---|
+| Graph `noturn`, 1 s vs LS-EEND | −0.73 [−3.89, +2.09] | +0.59 [−2.34, +3.03] | 68% |
+| Graph `turn`, 1 s vs LS-EEND | −0.13 [−3.52, +3.15] | +1.29 [−1.85, +4.25] | 53% |
+| Graph `noturn`, 0.5 s vs LS-EEND | +2.54 [−0.85, +5.56] | +1.86 [−1.07, +4.37] | 7% |
+
+No difference is significant. At 1 s, graph `noturn` is on par with LS-EEND: it misses less speech, while LS-EEND has lower confusion, a lower overlap DER and a much lower speaker-count error. Under the same scoring, LS-EEND scores 1.64 points worse than in its paper; the cause was not identified. The second training seed (7391) was run only at 5 s and is not part of this comparison. diart as run in this project (33.45 at 1 s, 31.53 at 5 s) is about 3 points worse than the published diart; the published system was tuned separately for each dataset and used older library versions.
 
 ### 7.4 VoxConverse with a 0.25 s collar
 
@@ -137,4 +156,4 @@ At 0.5 s, graph `noturn` (16.68) is slightly better than diart with VoxConverse 
 - **The gains do not depend on the long latency.** Against tuned diart, graph `noturn` gains 8.4, 7.9 and 7.7 points at 5 s, 1 s and 0.5 s, all significant.
 - **A lower latency costs every system a similar amount.** From 5 s to 0.5 s, graph `noturn` loses 5.0 points and tuned diart 4.4. The loss comes from averaging fewer chunks before a label is emitted, since the speaker decisions are the same at every latency.
 - **The models of seed 42 behave the same at every latency.** With them, the turn-taking edges make the result worse by 1.8 to 1.9 points at every latency. With a second training seed, this difference disappears at 5 s, so it reflects the particular models of seed 42 rather than the turn-taking edges as such.
-- **Against published systems,** the method is close to the strongest peer-reviewed online result on AMI at 1 s and clearly ahead of diart, but on VoxConverse at 0.5 s it remains well behind DC-OST.
+- **Against published systems,** the method is on par with LS-EEND on AMI at 1 s when both are scored the same way (21.67 against 22.40, not significant), with lower missed speech but higher confusion and overlap DER. It is clearly ahead of diart, but on VoxConverse at 0.5 s it remains well behind DC-OST.

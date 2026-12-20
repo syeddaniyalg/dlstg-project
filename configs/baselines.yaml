@@ -27,7 +27,6 @@ systems:
 
   lseend:
     kind: lseend
-    python: C:/Users/Syed Daniyal/.conda/envs/lseend_env/python.exe
     repo_archive: https://github.com/Audio-WestlakeU/FS-EEND/archive/refs/heads/main.zip
     repo_dir: external/FS-EEND-main
     code_subdir: LS-EEND
