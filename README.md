@@ -10,4 +10,5 @@ This repository contains the code, configuration, data splits and results of the
 - **Reproduction.** The command-line scripts and the order in which they reproduce every result of the report. See [scripts/README.md](scripts/README.md).
 - **Notebook.** The notebook that trains and evaluates Variant 1. See [notebooks/README.md](notebooks/README.md).
 - **Results.** The stored outputs, trained checkpoints and summary tables, with the table or figure of the report that each one supports. See [results/README.md](results/README.md).
+- **Live demo.** A local web page that runs the main system on live microphone audio and draws the speakers on a growing timeline, with a speaker graph. See [demo/README.md](demo/README.md).
 - **References and licences.** The publications cited and the licences of the data, models and software used. See [references/README.md](references/README.md).

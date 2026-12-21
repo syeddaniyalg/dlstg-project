@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Online Speaker Diarization</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Live Online Speaker Diarization</h1>
+    <p class="subtitle" id="model">Graph matching network over local voices and known speakers, 1 s latency</p>
+  </header>
+
+  <section class="controls">
+    <button id="start" class="primary">Start</button>
+    <button id="pause" disabled>Pause</button>
+    <button id="stop" disabled>Stop</button>
+    <div class="status">
+      <span id="state" class="pill idle">Idle</span>
+      <span class="metric"><span class="label">Time</span><span id="clock">0:00</span></span>
+      <span class="metric"><span class="label">Speakers</span><span id="count">0</span></span>
+      <span class="metric"><span class="label">Input</span><span class="meter"><span id="level"></span></span></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Who spoke when</h2>
+      <p>Each detected speaker receives a row. A block starts when the speaker is detected and grows along the time axis while the speaker continues. The shaded strip on the right is the last second of audio, which the system has heard but not yet decided.</p>
+    </div>
+    <canvas id="timeline"></canvas>
+  </section>
+
+  <section class="lower">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Speaker graph</h2>
+        <p>Speakers are nodes, sized by their share of speech. An arrow from A to B counts the times B started within 1 s after A stopped. The ring marks the current speaker.</p>
+      </div>
+      <canvas id="graph"></canvas>
+    </div>
+    <div class="panel notes">
+      <div class="panel-head">
+        <h2>About the system</h2>
+      </div>
+      <dl>
+        <dt>Front end</dt>
+        <dd>pyannote segmentation and embedding inside diart, 5 s window, a decision every 0.5 s.</dd>
+        <dt>Assignment</dt>
+        <dd>A graph attention network scores every local voice against every known speaker and a new-speaker option; Hungarian matching makes the final choice.</dd>
+        <dt>Latency</dt>
+        <dd>Each decision is final 1 s after the audio is heard. Speakers are never deleted once created.</dd>
+        <dt>Reported result</dt>
+        <dd>Test DER 25.77 at 1 s latency over 380 recordings, against 33.62 for tuned diart.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <footer>Fatima Khalid and Daniyal Hussain Shah. Online Speaker Diarization with a Dynamic Turn Taking Graph Neural Network.</footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

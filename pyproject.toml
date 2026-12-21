@@ -26,6 +26,9 @@ eval = [
     "matplotlib",
     "ipykernel",
 ]
+demo = [
+    "aiohttp",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
